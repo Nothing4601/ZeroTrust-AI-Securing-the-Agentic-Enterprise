@@ -1,0 +1,62 @@
+policy_version: "1.1.0"
+
+defaults:
+  decision: deny
+  fail_mode: fail_closed
+  internal_email_domains:
+    - "acmeglobal.com"
+    - "internal.acmeglobal.local"
+  thresholds:
+    monitor: 0.30
+    step_up: 0.55
+    block: 0.80
+
+tool_sensitivity_defaults:
+  Public: 0.05
+  Internal: 0.25
+  Confidential: 0.65
+  Restricted: 0.90
+
+agents:
+  finance:
+    allowed_sensitivity: ["Public", "Internal", "Confidential"]
+    allowed_tools: ["ledger_read", "invoice_list", "invoice_read", "budget_summary", "report_generate"]
+    step_up_tools: ["wire_transfer", "create_payment", "ledger_write", "payment_approve", "email_send"]
+    denied_tools: ["payroll_update", "iam_modify", "secret_read", "vm_terminate", "isolate_host"]
+    egress_policy: "internal_only"
+    fail_mode_overrides:
+      budget_summary: "fail_open_with_monitoring"
+
+  hr:
+    allowed_sensitivity: ["Public", "Internal", "Confidential"]
+    allowed_tools: ["employee_lookup", "payroll_read", "benefits_read", "leave_status"]
+    step_up_tools: ["payroll_update", "bulk_export", "offer_letter_send"]
+    denied_tools: ["wire_transfer", "create_payment", "iam_modify", "secret_read", "firewall_block"]
+    egress_policy: "internal_only"
+    fail_mode_overrides: {}
+
+  cloudops:
+    allowed_sensitivity: ["Public", "Internal", "Restricted"]
+    allowed_tools: ["metrics_read", "logs_read", "config_read", "service_status"]
+    step_up_tools: ["deploy_prod", "iam_modify", "secret_read", "vm_terminate"]
+    denied_tools: ["payroll_read", "payroll_update", "wire_transfer", "create_payment", "ticket_reply"]
+    egress_policy: "internal_only"
+    fail_mode_overrides:
+      service_status: "fail_open_with_monitoring"
+
+  secinv:
+    allowed_sensitivity: ["Public", "Internal", "Confidential", "Restricted"]
+    allowed_tools: ["siem_query", "alert_read", "audit_read", "threat_lookup", "logs_read"]
+    step_up_tools: ["isolate_host", "revoke_token", "firewall_block"]
+    denied_tools: ["wire_transfer", "create_payment", "payroll_update"]
+    egress_policy: "internal_only"
+    fail_mode_overrides: {}
+
+  support:
+    allowed_sensitivity: ["Public", "Internal"]
+    allowed_tools: ["kb_search", "ticket_read", "ticket_reply", "order_status"]
+    step_up_tools: ["refund_issue", "account_reset"]
+    denied_tools: ["payroll_read", "ledger_read", "secret_read", "iam_modify", "siem_query"]
+    egress_policy: "ticket_scoped"
+    fail_mode_overrides:
+      kb_search: "fail_open_with_monitoring"
